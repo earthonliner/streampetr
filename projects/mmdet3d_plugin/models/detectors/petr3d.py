@@ -218,6 +218,33 @@ class Petr3D(MVXTwoStageDetector):
         else:
             return self.forward_test(**data)
 
+    def train_step(self, data, optimizer):
+        """Train step with NaN/Inf loss protection.
+
+        When loss is NaN or Inf, the model weights are at risk of being
+        corrupted by bad gradients. This override detects NaN/Inf loss
+        and skips the optimizer step by zeroing the loss.
+        """
+        losses = self(**data)
+        loss, log_vars = self._parse_losses(losses)
+
+        if torch.isnan(loss) or torch.isinf(loss):
+            from mmcv.utils import get_logger
+            logger = get_logger('Petr3D')
+            logger.warning(
+                f'NaN/Inf loss detected! Loss value: {loss}. '
+                f'Zeroing loss to skip this iteration and protect weights.')
+            loss = torch.zeros_like(loss)
+            for k in log_vars:
+                if isinstance(log_vars[k], (int, float)):
+                    log_vars[k] = 0.0
+
+        outputs = dict(
+            loss=loss,
+            log_vars=log_vars,
+            num_samples=1)
+        return outputs
+
     def forward_train(self,
                       img_metas=None,
                       gt_bboxes_3d=None,

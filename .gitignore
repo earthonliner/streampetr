@@ -1,0 +1,5 @@
+work_dirs/
+__pycache__/
+vis_gt/
+vis_output/
+ckpts/
