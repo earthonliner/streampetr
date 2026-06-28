@@ -28,7 +28,7 @@ from mmcv.runner import load_checkpoint
 from mmcv.parallel import DataContainer
 from mmdet3d.datasets import build_dataset
 from mmdet3d.models import build_model
-from torch.utils.data import DataLoader, SequentialSampler
+from torch.utils.data import DataLoader
 
 
 # ---------------------------------------------------------------------------
@@ -342,11 +342,19 @@ def main():
     unique_scenes = len(set(dataset.data_infos[i]["scene_token"] for i in sorted_indices))
     print(f'Frames: {len(sorted_indices)}, Scenes: {unique_scenes}')
 
-    # Build DataLoader with sequential sampler in scene order
+    # Build DataLoader that yields frames in scene order.
+    # NOTE: a plain list of dataset indices is itself a valid PyTorch sampler;
+    # it yields exactly those indices in order. Do NOT wrap it in
+    # SequentialSampler, which ignores the values and simply yields
+    # range(len(sorted_indices)) (0, 1, 2, ...). That would desync the model
+    # input (dataset[step]) from `data_info = dataset.data_infos[sorted_indices[step]]`
+    # used for rendering whenever the pkl is not already in (scene, frame) order,
+    # drawing boxes onto the wrong frame, and would also break streaming/temporal
+    # memory ordering.
     data_loader = DataLoader(
         dataset,
         batch_size=1,
-        sampler=SequentialSampler(sorted_indices),
+        sampler=sorted_indices,
         num_workers=0,
         collate_fn=lambda x: x,  # keep raw dicts, no collation needed for bs=1
     )
