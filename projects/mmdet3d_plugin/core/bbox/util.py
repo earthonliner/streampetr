@@ -1,10 +1,9 @@
 import torch
 
 def normalize_bbox(bboxes, pc_range):
-    # normalize cx, cy, cz to [0, 1] using pc_range
-    cx = (bboxes[..., 0:1] - pc_range[0]) / (pc_range[3] - pc_range[0])
-    cy = (bboxes[..., 1:2] - pc_range[1]) / (pc_range[4] - pc_range[1])
-    cz = (bboxes[..., 2:3] - pc_range[2]) / (pc_range[5] - pc_range[2])
+    cx = bboxes[..., 0:1]
+    cy = bboxes[..., 1:2]
+    cz = bboxes[..., 2:3]
     w = bboxes[..., 3:4].log()
     l = bboxes[..., 4:5].log()
     h = bboxes[..., 5:6].log()
@@ -29,7 +28,7 @@ def denormalize_bbox(normalized_bboxes, pc_range):
     rot_cosine = normalized_bboxes[..., 7:8]
     rot = torch.atan2(rot_sine, rot_cosine)
 
-    # cx, cy, cz are already in world coordinates from the forward pass
+    # center in the bev
     cx = normalized_bboxes[..., 0:1]
     cy = normalized_bboxes[..., 1:2]
     cz = normalized_bboxes[..., 2:3]

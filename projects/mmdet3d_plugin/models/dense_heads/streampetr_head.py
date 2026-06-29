@@ -836,14 +836,11 @@ class StreamPETRHead(AnchorFreeHead):
         # regression L1 loss
         bbox_preds = bbox_preds.reshape(-1, bbox_preds.size(-1))
         normalized_bbox_targets = normalize_bbox(bbox_targets, self.pc_range)
-        # normalize prediction centers from world coords to [0,1] to match normalize_bbox
-        bbox_preds_norm = bbox_preds.clone()
-        bbox_preds_norm[..., 0:3] = (bbox_preds[..., 0:3] - self.pc_range[:3]) / (self.pc_range[3:6] - self.pc_range[:3])
         isnotnan = torch.isfinite(normalized_bbox_targets).all(dim=-1)
         bbox_weights = bbox_weights * self.code_weights
 
         loss_bbox = self.loss_bbox(
-                bbox_preds_norm[isnotnan, :10], normalized_bbox_targets[isnotnan, :10], bbox_weights[isnotnan, :10], avg_factor=num_total_pos)
+                bbox_preds[isnotnan, :10], normalized_bbox_targets[isnotnan, :10], bbox_weights[isnotnan, :10], avg_factor=num_total_pos)
 
         loss_cls = torch.nan_to_num(loss_cls)
         loss_bbox = torch.nan_to_num(loss_bbox)
@@ -895,16 +892,13 @@ class StreamPETRHead(AnchorFreeHead):
         # regression L1 loss
         bbox_preds = bbox_preds.reshape(-1, bbox_preds.size(-1))
         normalized_bbox_targets = normalize_bbox(known_bboxs, self.pc_range)
-        # normalize prediction centers from world coords to [0,1] to match normalize_bbox
-        bbox_preds_norm = bbox_preds.clone()
-        bbox_preds_norm[..., 0:3] = (bbox_preds[..., 0:3] - self.pc_range[:3]) / (self.pc_range[3:6] - self.pc_range[:3])
         isnotnan = torch.isfinite(normalized_bbox_targets).all(dim=-1)
 
         bbox_weights = bbox_weights * self.code_weights
 
 
         loss_bbox = self.loss_bbox(
-                bbox_preds_norm[isnotnan, :10], normalized_bbox_targets[isnotnan, :10], bbox_weights[isnotnan, :10], avg_factor=num_total_pos)
+                bbox_preds[isnotnan, :10], normalized_bbox_targets[isnotnan, :10], bbox_weights[isnotnan, :10], avg_factor=num_total_pos)
 
         loss_cls = torch.nan_to_num(loss_cls)
         loss_bbox = torch.nan_to_num(loss_bbox)

@@ -57,18 +57,14 @@ class HungarianAssigner3D(BaseAssigner):
         cls_cost = self.cls_cost(cls_pred, gt_labels)
         # regression L1 cost
         normalized_gt_bboxes = normalize_bbox(gt_bboxes, self.pc_range)
-        # normalize prediction centers from world coords to [0,1] to match normalize_bbox
-        bbox_pred_norm = bbox_pred.clone()
-        pc_range = bbox_pred.new_tensor(self.pc_range)
-        bbox_pred_norm[..., 0:3] = (bbox_pred[..., 0:3] - pc_range[:3]) / (pc_range[3:6] - pc_range[:3])
         if code_weights is not None:
-            bbox_pred_norm = bbox_pred_norm * code_weights
+            bbox_pred = bbox_pred * code_weights
             normalized_gt_bboxes = normalized_gt_bboxes * code_weights
         
         if with_velo:
-            reg_cost = self.reg_cost(bbox_pred_norm, normalized_gt_bboxes)
+            reg_cost = self.reg_cost(bbox_pred, normalized_gt_bboxes)
         else:
-            reg_cost = self.reg_cost(bbox_pred_norm[:, :8], normalized_gt_bboxes[:, :8])
+            reg_cost = self.reg_cost(bbox_pred[:, :8], normalized_gt_bboxes[:, :8])
       
         # weighted sum of above two costs
         cost = cls_cost + reg_cost
